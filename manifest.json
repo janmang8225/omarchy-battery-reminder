@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "id": "io.github.yourusername.battery-reminder",
+  "id": "io.github.janmang8225.battery-reminder",
   "name": "Battery Reminder",
   "version": "0.1.0",
-  "author": "yourusername",
+  "author": "janmang8225",
   "license": "MIT",
   "description": "Create configurable battery percentage notifications from a terminal menu.",
   "kinds": ["service"],
