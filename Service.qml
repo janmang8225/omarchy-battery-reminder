@@ -38,14 +38,21 @@ Item {
         atomicWrites: true
     }
 
-    function notify(message) {
+    function notify(messages) {
+        if (!messages.length)
+            return
+
         const timeout = Math.max(1000, Number(config.notificationTimeoutMs) || 10000)
+        const visibleMessages = messages.slice(0, 10)
+        if (messages.length > visibleMessages.length)
+            visibleMessages.push("And " + (messages.length - visibleMessages.length) + " more reminder(s).")
+
         Quickshell.execDetached([
             "notify-send",
             "-a", "Battery Reminder",
             "-t", String(timeout),
             "Battery reminder",
-            String(message)
+            visibleMessages.join("\n")
         ])
     }
 
@@ -67,6 +74,7 @@ Item {
         const reminders = Array.isArray(config.reminders) ? config.reminders : []
         const states = readJson(stateFile, ({}))
         let changed = false
+        const notifications = []
 
         for (const reminder of reminders) {
             if (!reminder || reminder.enabled === false)
@@ -96,12 +104,12 @@ Item {
             const canDischarge = direction === "discharging" || direction === "both"
 
             if (charging && canCharge && percentage >= threshold && !state.charging) {
-                notify(message)
+                notifications.push(message)
                 state.charging = true
                 changed = true
             }
             if (discharging && canDischarge && percentage <= threshold && !state.discharging) {
-                notify(message)
+                notifications.push(message)
                 state.discharging = true
                 changed = true
             }
@@ -111,6 +119,9 @@ Item {
 
         if (changed)
             stateFile.setText(JSON.stringify(states))
+
+        // One notification process per poll, even when many reminders match.
+        notify(notifications)
     }
 
     Timer {
