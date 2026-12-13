@@ -9,9 +9,30 @@ STATE_DIR="$HOME/.local/state/battery-reminder"
 command -v python3 >/dev/null 2>&1 || { printf 'Python 3 is required.\n' >&2; exit 1; }
 command -v notify-send >/dev/null 2>&1 || { printf 'notify-send is required (Arch package: libnotify).\n' >&2; exit 1; }
 
+PLUGIN_COMMAND="$PLUGIN_DIR/battery-reminder"
+TARGET="$BIN_DIR/battery-reminder"
+PLUGIN_COMMAND_REAL="$(readlink -f -- "$PLUGIN_COMMAND")"
+
+# Never replace an existing command unless it is already this plugin's link.
+if [[ -e "$TARGET" || -L "$TARGET" ]]; then
+  if [[ -L "$TARGET" ]] && \
+     [[ "$(readlink -f -- "$TARGET" 2>/dev/null || true)" == "$PLUGIN_COMMAND_REAL" ]]; then
+    printf 'Existing battery-reminder symlink found; keeping it.\n'
+  else
+    printf 'Refusing to overwrite an existing command at %s\n' "$TARGET" >&2
+    exit 1
+  fi
+else
+  INSTALL_LINK=1
+fi
+
 mkdir -p "$BIN_DIR" "$CONFIG_DIR" "$STATE_DIR"
-chmod +x "$PLUGIN_DIR/battery-reminder"
-ln -sfn "$PLUGIN_DIR/battery-reminder" "$BIN_DIR/battery-reminder"
+chmod +x "$PLUGIN_COMMAND"
+
+# ln -s (without -f) also protects against a path appearing after the check.
+if [[ "${INSTALL_LINK:-0}" == 1 ]]; then
+  ln -s -- "$PLUGIN_COMMAND" "$TARGET"
+fi
 
 if [[ ! -f "$CONFIG_DIR/config.json" ]]; then
   cat > "$CONFIG_DIR/config.json" <<'JSON'
